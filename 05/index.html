@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>虯髯客傳：風塵三俠｜高畫質古風武俠動作 RPG</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="game.css">
+</head>
+<body class="select-none">
+
+    <!-- 頂部導覽與章節快速跳轉列 -->
+    <header class="w-full bg-[#120b07]/95 border-b border-amber-700/70 px-3 py-1.5 flex flex-wrap items-center justify-between gap-1.5 z-30 shrink-0">
+        <!-- 左側：標題與章節切換 -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="flex items-center gap-1.5 bg-amber-950/80 border border-amber-500/60 px-2.5 py-1 rounded">
+                <span class="text-amber-400 font-black tracking-wider text-sm">⚔️ 虯髯客傳</span>
+            </div>
+            <div class="flex items-center gap-1 flex-wrap" id="chapter-nav-btns">
+                <button onclick="jumpToChapter(0)" id="chap-btn-0" class="btn-ancient px-2.5 py-1 rounded text-xs font-bold">序章・備戰</button>
+                <button onclick="jumpToChapter(1)" id="chap-btn-1" class="btn-ancient px-2.5 py-1 rounded text-xs font-bold">一・長安</button>
+                <button onclick="jumpToChapter(2)" id="chap-btn-2" class="btn-ancient px-2.5 py-1 rounded text-xs font-bold">二・靈石</button>
+                <button onclick="jumpToChapter(3)" id="chap-btn-3" class="btn-ancient px-2.5 py-1 rounded text-xs font-bold">三・汾河</button>
+                <button onclick="jumpToChapter(4)" id="chap-btn-4" class="btn-ancient px-2.5 py-1 rounded text-xs font-bold">四・太原</button>
+                <button onclick="jumpToChapter(5)" id="chap-btn-5" class="btn-ancient px-2.5 py-1 rounded text-xs font-bold">五・洛陽</button>
+            </div>
+        </div>
+
+        <!-- 右側：簡潔功能鈕 -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="cycleDifficulty()" id="btn-difficulty" class="btn-ancient px-2.5 py-1 rounded text-xs font-bold text-amber-200">
+                🔥 難度：標準
+            </button>
+            <button onclick="openModal('modal-shop')" class="btn-ancient px-2.5 py-1 rounded text-xs font-bold flex items-center gap-1">
+                <span>⚒️ 鍛造(B)</span>
+                <span id="header-coin-badge" class="bg-amber-900/90 text-amber-300 px-1.5 rounded text-[11px]">350錢</span>
+            </button>
+            <button onclick="openModal('modal-custom-img')" class="btn-ancient px-2.5 py-1 rounded text-xs font-bold text-emerald-300 border-emerald-500/70">
+                🖼️ 換圖
+            </button>
+            <button onclick="openModal('modal-codex')" class="btn-ancient px-2.5 py-1 rounded text-xs font-bold text-sky-300">
+                📘 圖鑑
+            </button>
+            <button onclick="openModal('modal-qa-cheat')" class="btn-ancient px-2.5 py-1 rounded text-xs font-bold text-rose-200">
+                📝 題庫
+            </button>
+        </div>
+    </header>
+
+    <!-- 中央主遊戲畫布區域 -->
+    <main class="relative flex-1 w-full flex items-center justify-center bg-[#080503] overflow-hidden p-1">
+        <div class="relative w-full h-full max-w-[1120px] max-h-[600px] flex items-center justify-center">
+            <canvas id="gameCanvas" width="1024" height="550" class="w-full h-full object-contain rounded-lg gold-border bg-[#110b07] cursor-crosshair"></canvas>
+
+        </div>
+    </main>
+
+    <!-- 全螢幕劇院級國文問答 / 人物對話覆蓋層 (左：NPC／考官，右：主角虯髯客，全身直立) -->
+    <div id="dialogue-overlay" class="hidden fixed inset-0 z-40 bg-[#080402] flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto">
+        <div class="relative w-full max-w-[1320px] bg-gradient-to-br from-[#21130b] via-[#130a06] to-[#080402] border-2 border-amber-500 rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-[0_0_90px_rgba(217,119,6,0.3)] flex flex-col gap-3.5 sm:gap-5 my-auto">
+            <!-- 頂部簡潔狀態列 -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-amber-700/60 pb-2.5">
+                <span id="dialogue-title-badge" class="bg-amber-800/90 border border-amber-400 text-amber-100 text-sm sm:text-base md:text-lg font-black px-4 py-1 rounded-full shadow">
+                    📜 歷史劇情
+                </span>
+                <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                    <span id="dialogue-player-status" class="text-xs sm:text-sm md:text-base font-bold text-emerald-300 bg-black/75 px-3.5 py-1 rounded-lg border border-emerald-600/70">
+                        ❤️ 150/150 ｜ 💰 350錢 ｜ 🧪 2
+                    </span>
+                    <button onclick="closeDialogue()" class="btn-ancient px-3.5 py-1 rounded-lg text-xs sm:text-sm font-bold text-stone-200">
+                        ✕ 返回 [Esc]
+                    </button>
+                </div>
+            </div>
+
+            <!-- 主舞台：左側對象立繪（全身直立面向右） ＋ 中央問答 ＋ 右側主角虯髯客（全身直立面向左） -->
+            <div class="flex flex-col lg:flex-row gap-4 xl:gap-6 items-center lg:items-stretch">
+                <!-- 左側角色舞台：NPC / 考官 -->
+                <div id="portrait-card-left" class="w-56 sm:w-64 lg:w-60 xl:w-[270px] shrink-0 bg-[#110904] border-2 border-amber-500 rounded-2xl overflow-hidden flex flex-col justify-between shadow-2xl transition-all duration-200">
+                    <canvas id="portraitCanvasLeft" width="280" height="340" class="w-full h-auto block"></canvas>
+                    <div class="bg-gradient-to-r from-amber-950 via-amber-900 to-amber-950 border-t-2 border-amber-500/80 px-2 py-2.5">
+                        <div id="dialogue-speaker-left" class="text-amber-200 text-center text-base sm:text-lg font-black tracking-wide truncate w-full">
+                            太學考官
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 中央：大型對話內容與投影級清晰考題選項 -->
+                <div class="flex-1 flex flex-col justify-between min-w-0 w-full gap-3.5 sm:gap-4">
+                    <div class="space-y-3.5 sm:space-y-4">
+                        <div class="bg-black/60 border border-amber-700/70 rounded-2xl p-4 sm:p-5 shadow-inner">
+                            <div id="dialogue-active-speaker-line" class="text-xs sm:text-sm font-black text-amber-400 mb-1.5 tracking-wider">
+                                🗣️ 當前發言
+                            </div>
+                            <p id="dialogue-text" class="text-amber-50 text-lg sm:text-xl md:text-2xl leading-relaxed font-bold tracking-wide">
+                                載入對話中...
+                            </p>
+                        </div>
+
+                        <!-- 選擇題或商店按鈕區 -->
+                        <div id="dialogue-options" class="flex flex-col gap-2.5"></div>
+
+                        <!-- 答題解析或回饋 -->
+                        <div id="dialogue-feedback" class="hidden p-3.5 sm:p-4 rounded-xl border-2 text-sm sm:text-lg font-bold leading-relaxed shadow-lg"></div>
+                    </div>
+
+                    <!-- 底部繼續按鈕 -->
+                    <div id="dialogue-next-hint" class="pt-2.5 border-t border-amber-800/50 flex justify-end items-center">
+                        <button onclick="advanceDialogue()" class="btn-ancient px-6 py-2.5 rounded-xl text-sm sm:text-base font-black shadow-lg">
+                            繼續 [E / 空白鍵] ▶
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 右側角色舞台：主角虯髯客 -->
+                <div id="portrait-card-right" class="w-56 sm:w-64 lg:w-60 xl:w-[270px] shrink-0 bg-[#110904] border-2 border-amber-500 rounded-2xl overflow-hidden flex flex-col justify-between shadow-2xl transition-all duration-200">
+                    <canvas id="portraitCanvasRight" width="280" height="340" class="w-full h-auto block"></canvas>
+                    <div class="bg-gradient-to-r from-amber-950 via-amber-900 to-amber-950 border-t-2 border-amber-500/80 px-2 py-2.5">
+                        <div id="dialogue-speaker-right" class="text-amber-200 text-center text-base sm:text-lg font-black tracking-wide truncate w-full">
+                            虯髯客・張仲堅
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部精簡技能快捷列 -->
+    <footer class="w-full bg-[#120b07]/95 border-t border-amber-800/70 px-3 py-1.5 flex items-center justify-between gap-2 z-30 shrink-0">
+        <div class="hidden md:flex items-center gap-1.5 text-xs text-stone-400">
+            <span class="bg-stone-800/90 border border-stone-600 px-2 py-0.5 rounded text-amber-300 font-bold">WASD</span>
+            <span>移動</span>
+        </div>
+
+        <!-- 中央核心戰鬥技能按鈕列 -->
+        <div class="flex items-center justify-center gap-1.5 sm:gap-2 mx-auto flex-wrap">
+            <button onclick="triggerAction('INTERACT')" title="靠近人物或寶箱互動" class="skill-slot px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs">
+                <span class="bg-amber-700 text-white font-black px-1.5 py-0.5 rounded text-[11px]">E</span>
+                <span class="text-amber-300 font-bold">互動</span>
+            </button>
+
+            <button onclick="triggerAction('ATTACK')" title="巨闕三連斬（普攻回氣）" class="skill-slot px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs">
+                <span class="bg-red-800 text-white font-black px-1.5 py-0.5 rounded text-[11px]">J</span>
+                <span class="text-red-300 font-bold">連斬</span>
+            </button>
+
+            <button onclick="triggerAction('SKILL_K')" id="btn-skill-k" title="赤龍破空斬（20 SP・冷卻 3 秒）" class="skill-slot px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs">
+                <div class="cd-curtain"></div>
+                <span class="cd-text hidden"></span>
+                <span class="bg-orange-700 text-white font-black px-1.5 py-0.5 rounded text-[11px]">K</span>
+                <span class="text-orange-300 font-bold">赤龍斬</span>
+                <span class="text-[10px] text-sky-300">20</span>
+            </button>
+
+            <button onclick="triggerAction('SKILL_U')" id="btn-skill-u" title="霸王裂地破（35 SP・冷卻 6 秒・擊碎罡氣）" class="skill-slot px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs">
+                <div class="cd-curtain"></div>
+                <span class="cd-text hidden"></span>
+                <span class="bg-amber-600 text-white font-black px-1.5 py-0.5 rounded text-[11px]">U</span>
+                <span class="text-yellow-300 font-bold">裂地破</span>
+                <span class="text-[10px] text-yellow-200">35</span>
+            </button>
+
+            <button onclick="triggerAction('SKILL_I')" id="btn-skill-ult" title="風塵三俠合擊（55 SP・冷卻 12 秒・全屏劍陣）" class="skill-slot px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs">
+                <div class="cd-curtain"></div>
+                <span class="cd-text hidden"></span>
+                <span class="bg-purple-700 text-white font-black px-1.5 py-0.5 rounded text-[11px]">I</span>
+                <span class="text-purple-300 font-bold">三俠合擊</span>
+                <span class="text-[10px] text-purple-200">55</span>
+            </button>
+
+            <button onclick="triggerAction('DASH')" id="btn-skill-dash" title="疾風步閃避（冷卻 1.5 秒・極限閃避回氣）" class="skill-slot px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs">
+                <div class="cd-curtain"></div>
+                <span class="cd-text hidden"></span>
+                <span class="bg-sky-700 text-white font-black px-1.5 py-0.5 rounded text-[11px]">L</span>
+                <span class="text-sky-300 font-bold">閃避</span>
+            </button>
+
+            <button onclick="triggerAction('POTION')" id="btn-skill-potion" title="飲用千年回春水（冷卻 5 秒・+50% HP / +35 SP）" class="skill-slot px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs border-emerald-600">
+                <div class="cd-curtain"></div>
+                <span class="cd-text hidden"></span>
+                <span class="bg-emerald-700 text-white font-black px-1.5 py-0.5 rounded text-[11px]">H</span>
+                <span class="text-emerald-300 font-bold">回春水 <span id="footer-potion-count" class="text-white">(2)</span></span>
+            </button>
+        </div>
+
+        <div class="hidden xl:flex items-center text-xs">
+            <button onclick="healFullForDemo()" class="btn-ancient px-2 py-1 rounded text-[11px] text-emerald-300" title="展示輔助：一鍵回滿狀態">
+                ✨ 回滿
+            </button>
+        </div>
+    </footer>
+
+    <!-- ==================== 彈出式視窗區 (Modals) ==================== -->
+
+    <!-- 1. 簡潔古風開場視窗 -->
+    <div id="modal-start" class="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-gradient-to-b from-[#23150d] to-[#110a06] border-2 border-amber-500 rounded-2xl max-w-xl w-full p-6 sm:p-7 shadow-2xl text-stone-100 text-center space-y-5">
+            <div class="space-y-2">
+                <span class="inline-block bg-amber-900/90 text-amber-300 border border-amber-500/80 px-3 py-0.5 rounded-full text-xs font-bold">杜光庭《虯髯客傳》改編</span>
+                <h1 class="text-3xl sm:text-4xl font-black text-amber-400 tracking-wider">⚔️ 風塵三俠</h1>
+                <p class="text-sm sm:text-base text-stone-300 leading-relaxed">
+                    隋末亂世群雄並起，化身豪俠虯髯客，歷經長安夜奔、靈石結義、太原見真龍，共譜盛唐傳奇。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-black/45 border border-amber-800/70 rounded-xl p-3.5 text-xs">
+                <div class="bg-stone-900/80 rounded-lg p-2">
+                    <div class="text-amber-300 font-black text-sm">WASD / E</div>
+                    <div class="text-stone-400 mt-0.5">移動・對話</div>
+                </div>
+                <div class="bg-stone-900/80 rounded-lg p-2">
+                    <div class="text-red-300 font-black text-sm">J / K</div>
+                    <div class="text-stone-400 mt-0.5">連斬・劍氣</div>
+                </div>
+                <div class="bg-stone-900/80 rounded-lg p-2">
+                    <div class="text-yellow-300 font-black text-sm">U / I</div>
+                    <div class="text-stone-400 mt-0.5">破防・合擊</div>
+                </div>
+                <div class="bg-stone-900/80 rounded-lg p-2">
+                    <div class="text-emerald-300 font-black text-sm">L / H</div>
+                    <div class="text-stone-400 mt-0.5">閃避・回春</div>
+                </div>
+            </div>
+
+            <button onclick="closeModal('modal-start')" class="btn-ancient w-full sm:w-auto px-10 py-3 rounded-xl text-lg font-black tracking-widest shadow-lg">
+                ⚔️ 踏入江湖
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. 鐵匠鍛造與行腳藥商鋪視窗 (B鍵) -->
+    <div id="modal-shop" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-gradient-to-b from-[#23150d] to-[#110a06] border-2 border-amber-500 rounded-2xl max-w-2xl w-full p-5 shadow-2xl text-stone-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-amber-700 pb-3 mb-4">
+                <div>
+                    <h2 class="text-xl font-black text-amber-400">⚒️ 西域行腳藥商 ＆ 崑崙神兵鍛造鋪</h2>
+                    <p class="text-xs text-stone-400 mt-0.5">使用「五銖錢」購買 100 錢回春藥水或強化虯髯客的武裝</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="shop-coin-text" class="bg-amber-950 border border-amber-500 text-amber-300 px-3 py-1 rounded-lg font-black text-sm">
+                        💰 350 五銖錢
+                    </span>
+                    <button onclick="closeModal('modal-shop')" class="btn-ancient px-3 py-1 rounded-lg text-xs font-bold">✕ 關閉</button>
+                </div>
+            </div>
+
+            <div id="shop-items-list" class="space-y-2.5"></div>
+
+            <div class="mt-4 pt-3 border-t border-amber-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-stone-400">💡 擊敗敵人、打破木箱或答對國文考題皆可獲得五銖錢。</span>
+                <button onclick="addDemoCoins()" class="btn-ancient px-3 py-1 rounded text-amber-300 font-bold">
+                    🎁 報告展示補助：免費領取 +500 五銖錢
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 🖼️ 自訂圖片與地圖即時替換器視窗 -->
+    <div id="modal-custom-img" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-gradient-to-b from-[#1a1814] to-[#0d0b09] border-2 border-emerald-500 rounded-2xl max-w-3xl w-full p-5 shadow-2xl text-stone-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-emerald-700/70 pb-3 mb-3">
+                <div>
+                    <h2 class="text-xl font-black text-emerald-400">🖼️ 自訂角色圖片 ＆ 章節地圖即時匯入器</h2>
+                    <p class="text-xs text-stone-300 mt-0.5">直接從電腦選取圖片（支援透明去背 PNG / JPG）或貼上圖片網址，遊戲畫面會立即替換！</p>
+                </div>
+                <button onclick="closeModal('modal-custom-img')" class="btn-ancient px-3 py-1 rounded-lg text-xs font-bold">✕ 返回遊戲</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <!-- 左欄：角色圖片替換 -->
+                <div class="bg-black/50 border border-stone-700 rounded-xl p-3.5 space-y-2.5">
+                    <h3 class="text-amber-300 font-bold text-sm border-b border-stone-700 pb-1">👤 角色與 Boss 外觀替換（建議去背 PNG）</h3>
+                    <div id="custom-char-list" class="space-y-2"></div>
+                </div>
+
+                <!-- 右欄：六大章節地圖背景替換 -->
+                <div class="bg-black/50 border border-stone-700 rounded-xl p-3.5 space-y-2.5">
+                    <h3 class="text-sky-300 font-bold text-sm border-b border-stone-700 pb-1">🗺️ 六大章節背景地圖替換（建議 16:9 橫圖）</h3>
+                    <div id="custom-map-list" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-stone-700 flex items-center justify-between">
+                <span class="text-xs text-stone-400">💡 若未上傳自訂圖片，系統將自動使用內建的「高精細手繪古風多層次建模」。</span>
+                <button onclick="resetAllCustomImages()" class="bg-rose-900/80 hover:bg-rose-800 border border-rose-500 text-rose-100 px-3 py-1.5 rounded-lg text-xs font-bold">
+                    🔄 一鍵恢復預設手繪古風建模與地圖
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. 📘 國文核心考點圖鑑視窗 -->
+    <div id="modal-codex" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-gradient-to-b from-[#23150d] to-[#110a06] border-2 border-amber-500 rounded-2xl max-w-4xl w-full p-5 shadow-2xl text-stone-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-amber-700 pb-3 mb-4">
+                <div>
+                    <h2 class="text-xl font-black text-amber-400">📘 《虯髯客傳》國文核心考點與人物解析圖鑑</h2>
+                    <p class="text-xs text-stone-400 mt-0.5">上台報告可直接投影此頁，為全班講解唐代傳奇小說之最的文學價值</p>
+                </div>
+                <button onclick="closeModal('modal-codex')" class="btn-ancient px-3 py-1 rounded-lg text-xs font-bold">✕ 關閉</button>
+            </div>
+
+            <div id="codex-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm"></div>
+        </div>
+    </div>
+
+    <!-- 5. 📝 12道國文考題題庫與解答小抄 (上台報告專用) -->
+    <div id="modal-qa-cheat" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-gradient-to-b from-[#23150d] to-[#110a06] border-2 border-rose-500 rounded-2xl max-w-4xl w-full p-5 shadow-2xl text-stone-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-rose-800 pb-3 mb-3">
+                <div>
+                    <h2 class="text-xl font-black text-rose-300">📝 遊戲內建 12 道《虯髯客傳》選擇題題庫與解答小抄</h2>
+                    <p class="text-xs text-stone-300 mt-0.5">正確答案已均勻隨機分佈於 [1]、[2]、[3]，可在報告時直接點擊「現場出題考同學」！</p>
+                </div>
+                <button onclick="closeModal('modal-qa-cheat')" class="btn-ancient px-3 py-1 rounded-lg text-xs font-bold">✕ 關閉</button>
+            </div>
+
+            <div id="qa-cheat-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- 6. 🏆 通關結算成績單視窗 -->
+    <div id="modal-victory" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-gradient-to-b from-[#2b180a] to-[#120904] border-2 border-amber-400 rounded-2xl max-w-xl w-full p-6 shadow-2xl text-center text-stone-100">
+            <div class="text-amber-400 text-xs font-bold tracking-widest uppercase">貞觀十年・扶餘國主</div>
+            <h2 class="text-3xl font-black text-amber-300 mt-1 mb-2">🏆 功成身退・海上稱王 🏆</h2>
+            <p class="text-xs sm:text-sm text-stone-300 leading-relaxed mb-4">
+                「乃入海，帆十萬，入扶餘國，殺其主自立。」<br>
+                虯髯客洞悉天命，傾囊資助李靖與紅拂女輔佐真龍天子李世民開創大唐貞觀盛世，自己亦於海外開疆闢土，成就千古豪俠美名！
+            </p>
+
+            <div class="grid grid-cols-2 gap-2.5 bg-black/50 border border-amber-700/80 rounded-xl p-4 mb-5 text-left text-xs sm:text-sm">
+                <div>🎯 國文考題答對：<span id="vic-qa" class="text-amber-300 font-black">0 / 12 題</span></div>
+                <div>⚡ 天雷受罰次數：<span id="vic-thunder" class="text-rose-400 font-black">0 次</span></div>
+                <div>⚔️ 擊退亂世敵軍：<span id="vic-kills" class="text-emerald-300 font-black">0 名</span></div>
+                <div>👑 歷史俠客評價：<span id="vic-rank" class="text-yellow-300 font-black">風塵三俠・文武雙全</span></div>
+            </div>
+
+            <div class="flex justify-center gap-3">
+                <button onclick="closeModal('modal-victory'); openModal('modal-codex');" class="btn-ancient px-4 py-2 rounded-xl text-xs sm:text-sm font-bold">
+                    📘 檢視國文考點總結
+                </button>
+                <button onclick="closeModal('modal-victory'); jumpToChapter(0);" class="btn-ancient px-5 py-2 rounded-xl text-xs sm:text-sm font-black">
+                    🔄 返回備戰大廳重溫
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
